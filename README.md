@@ -49,3 +49,9 @@ In a handler: `ev.overrides`, `ev.data`, `ev.skip()`, `ev.retry()`, `ev.abort()`
 - `forms/` form definitions
 - `scripts/` Lua hooks
 - `tools/` form authoring (`crop_editor.py`)
+
+# This is the rewrite. If you run into any unexepected behavior please review branch V1.
+
+# Rewrite is mostly complete the following features from v1 (viewable as branch) are missing
+- Body-diagram results from API
+- Confidence scores in the HTTP API
