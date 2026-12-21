@@ -1,0 +1,11 @@
+.git
+**/__pycache__/
+*.png
+*.pdf
+history/
+api/out/
+api/tests/
+tests/
+tools/
+scripts/
+src/dd1380/demo_store/
