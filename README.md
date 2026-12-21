@@ -1,177 +1,57 @@
-# DD-1380 Medical Form Transcription Pipeline
+# dd1380
 
-An OCR-powered document transcription pipeline for converting DD Form 1380 (Tactical Combat Casualty Care Card) images into structured JSON data.
-
-This project automates the extraction of handwritten and printed medical information from DD-1380 casualty cards using modern computer vision and Optical Character Recognition (OCR) techniques. The extracted information is transformed into a standardized Badok JSON format for downstream processing.
-
----
-
-## Overview
-
-The pipeline performs the following steps:
-
-1. Upload a photograph of a DD-1380 casualty card.
-2. Align and correct the document using DocScan.
-3. Run OCR using DocTR to recognize text.
-4. Extract predefined fields from the aligned document.
-5. Convert extracted fields into the Badok JSON schema.
-6. Display the resulting structured data.
-
-The project is designed to support future integration with machine learning models for checkbox detection and automated scoring.
-
----
-
-## Pipeline
-
-```text
-Raw Image
-    │
-    ▼
-DocScan
-(Document Alignment)
-    │
-    ▼
-DocTR OCR
-(Text Recognition)
-    │
-    ▼
-Field Extraction
-(Crop + OCR)
-    │
-    ▼
-Field Mapping
-(Badok Converter)
-    │
-    ▼
-Badok JSON
-```
-
----
-
-## Features
-
-- Automatic document alignment
-- OCR using DocTR
-- Region-based field extraction
-- Conversion to structured Badok JSON
-- Gradio web interface for testing
-- Modular pipeline architecture
-- Easily extendable field mapping
-
----
-
-## Project Structure
+## Install
 
 ```
-project/
-│
-├── app.py                 # Gradio interface
-├── pipeline.py            # Main processing pipeline
-├── extract_fields.py      # Field extraction logic
-├── converter.py           # Converts extracted fields to Badok JSON
-├── schema.json            # Badok schema definition
-├── field_map.json         # Maps OCR fields to Badok fields
-├── image_transform.py
-├── overlay.py
-└── README.md
+pip install -e ".[demo,text,script]"
 ```
 
----
+Python ≥ 3.12. Extras: `keras`, `text`, `demo`, `script`, `test`.
 
-## Technologies Used
-
-- Python
-- OpenCV
-- DocTR
-- DocScan
-- NumPy
-- Gradio
-- JSON
-
----
-
-## How It Works
-
-### 1. Document Alignment
-
-The uploaded image is processed using DocScan to remove perspective distortion and align the form with the reference template.
-
-### 2. Optical Character Recognition
-
-DocTR performs OCR on the aligned image to recognize printed and handwritten text.
-
-### 3. Field Extraction
-
-The template (`source.json`) contains the location of every field on the DD-1380 form.
-
-Each field is cropped individually and passed through OCR to obtain its text value.
-
-Example:
+## Use
 
 ```python
-{
-    "field_name": "John Doe",
-    "field_service": "Army",
-    "field_unit": "1-75 Rangers"
-}
+from dd1380 import Registry, JobService, run_page
 ```
 
-### 4. Field Conversion
+- A form is versioned regions (`checkbox`, `text`, `diagram`) and groups on a reference image. `Registry` publishes and pins versions.
+- Stages: `scan` → `align` → `checkbox` / `diagram` / `text`. Call them alone or via `run_page` / `JobService`.
+- Checkbox, text, and diagram readers are optional and passed in. Regions without a reader stay unhandled.
+- Scoring against a source of truth is optional.
 
-The extracted field names are mapped into the Badok schema.
+```
+dd1380-demo --form forms/dd1380.json         # Gradio demo
+python -m tccc_queue --form forms/dd1380.json --insecure 
+./api/scan-cards.sh URL front.jpg back.jpg   # queue client
+pytest
+```
 
-Example:
+## Script hooks
+
+Optional Lua (`script` extra). See `scripts/example_hooks.lua`.
 
 ```python
-field_name
-        ↓
-NAME
-
-field_service
-        ↓
-SERVICE
+engine = ScriptEngine(); engine.load_file("scripts/example_hooks.lua")
+service = JobService(registry, hooks=Hooks(engine))
 ```
 
-Result:
+Events: `job_submit`, `before_job`, `after_job`, `before_page`, `after_page`,
+`before_<stage>`, `after_<stage>` (`scan align checkbox diagram text`),
+`before_stage`, `after_stage`, `user.*`.
 
-```json
-{
-    "id": null,
-    "values": {
-        "NAME": "John Doe",
-        "SERVICE": "Army",
-        "UNIT": "1-75 Rangers"
-    },
-    "total_score": 0,
-    "score_components": {}
-}
-```
+In a handler: `ev.overrides`, `ev.data`, `ev.skip()`, `ev.retry()`, `ev.abort()`,
+`dd.log`, `dd.emit`, `dd.enqueue`, `dd.state`.
 
----
+## Layout
 
-## Future Improvements
+- `src/dd1380/` library
+- `api/` HTTP job queue (`PYTHONPATH=api`)
+- `forms/` form definitions
+- `scripts/` Lua hooks
+- `tools/` form authoring (`crop_editor.py`)
 
-- Checkbox detection using computer vision
-- Confidence scoring for OCR predictions
-- Automatic JSON export
-- REST API integration
-- Support for additional military medical forms
+# This is the rewrite. If you run into any unexepected behavior please review branch V1.
 
----
-
-## My Contributions
-
-- Implemented the field-to-schema conversion module (`converter.py`)
-- Designed the mapping between OCR field names and the Badok JSON schema
-- Integrated the conversion stage into the document processing pipeline
-- Developed the schema initialization and default value handling
-- Improved the modular architecture for future expansion
-- Assisted in debugging OCR field extraction and schema mapping
-
----
-
-## License
-
-This project was developed as part of the DD-1380 Medical Form Transcription project.
-
-License information will be added in the future.
+# Rewrite is mostly complete the following features from v1 (viewable as branch) are missing
+- Body-diagram results from API
+- Confidence scores in the HTTP API

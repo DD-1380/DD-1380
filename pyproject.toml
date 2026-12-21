@@ -1,0 +1,37 @@
+[project]
+name = "dd1380"
+version = "1.0.0"
+description = "Scan, align, and checkbox, diagram, and text interpretation under the DD-1380 page contract."
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.5",
+    "opencv-python>=5.1.0.95",
+    "pillow>=13",
+    "pillow-heif>=1.9",
+    "pydantic>=2.14.4",
+    "shapely>=2.2",
+]
+
+[project.optional-dependencies]
+keras = ["tensorflow>=2.21"]
+text = ["torch>=2.15", "transformers>=5.25.1", "openai>=3.63"]
+demo = ["gradio>=6.33"]
+script = ["lupa>=2.9"]
+test = ["pytest>=8.3", "lupa>=2.9"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project.scripts]
+dd1380-demo = "dd1380.demo:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dd1380 = ["demo_store/*.json", "scripting/*.lua"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
